@@ -18,7 +18,7 @@ public class Flywheel extends BaseComponent<Robot> {
     public static final double DEFAULT_RPM = 2279; // starting speed for the manual / test opmodes
     // Velocity PIDF for RUN_USING_ENCODER, from the Flywheel PIDF Tuner: F measured by its F calibration,
     // I and D from its best 4-ball shot rounds (I helps the wheel recover between back-to-back shots).
-    public static final PIDFCoefficients PIDF = new PIDFCoefficients(254.0, 0.5, 1.0, 14.418);
+    public static final PIDFCoefficients PIDF = new PIDFCoefficients(400.0, 0, 0, 14.418);
 
     // Ball detection, same rule as the Flywheel Trace opmode: encoder speed over the last 30 ms is 150 rpm
     // under target on 2 updates in a row (one alone is often timing jitter), re-armed once back above that.
