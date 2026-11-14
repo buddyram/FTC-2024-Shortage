@@ -9,6 +9,8 @@ import com.buddyram.rframe.ftc.biobuzz.BiobuzzBot;
 import com.buddyram.rframe.ftc.biobuzz.Globals;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
+import java.util.List;
+
 /**
  * Basic auto: drive from the start corner to one shooting spot, shoot the preloads, then park.
  * Feeds only while the shot is ready (flywheel in band, 150 ms after the last ball, turret on, robot still),
@@ -33,8 +35,8 @@ public class AutoShoot extends BaseOpmode {
     private static final double SLOW_DIST = 20;
 
     // Fixed shot instead of the distance table
-    private static final double HOOD = 0.55;
-    private static final double FLYWHEEL_RPM = 2100;
+    private static final double HOOD = 0.76;
+    private static final double FLYWHEEL_RPM = 2279;
 
     private static final int SHOOT_TIME_MS = 5000; // feed (whenever the shot is ready) for this long
     private static final int SPIN_UP_TIMEOUT_MS = 3000;
@@ -78,11 +80,11 @@ public class AutoShoot extends BaseOpmode {
         long feedStart = System.currentTimeMillis();
         int startBalls = biobuzzBot.getLauncher().wheel.getBallCount();
         while (opModeIsActive() && System.currentTimeMillis() - feedStart < SHOOT_TIME_MS) {
-            boolean ready = biobuzzBot.isReadyToShoot();
+            List<String> reasons = biobuzzBot.notReadyReasons();
+            boolean ready = (reasons.isEmpty());// (reasons.size() == 1 && reasons.get(0).contains("high")) ||
             biobuzzBot.block = !ready;
             biobuzzBot.jamFix = ready;
             showStatus("shooting, " + (biobuzzBot.getLauncher().wheel.getBallCount() - startBalls) + " balls");
-            sleep(5);
         }
         biobuzzBot.block = true;
         biobuzzBot.jamFix = false;

@@ -157,7 +157,7 @@ public class ManualTeleop extends BaseOpmode {
         double speed = gp.left_stick_button || gp.right_stick_button ? 1 : 0.8;
         double speedLevel = Math.hypot(gp.left_stick_x, gp.left_stick_y);
         robotCentricDrive.drive(new HolonomicDriveInstruction(
-                gp.right_stick_x * speed,
+                -gp.right_stick_x * speed,
                 speed * speedLevel,
                 Math.toDegrees(Math.atan2(-gp.left_stick_y, gp.left_stick_x))
         ));

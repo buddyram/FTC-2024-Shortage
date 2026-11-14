@@ -55,7 +55,7 @@ public abstract class BaseOpmode extends LinearOpMode {
 
     public static Pose3D currentPosition = DEFAULT_POSITION;
 
-    public static final double START_HOOD = 0.55; // starting hood position for the manual / test opmodes
+    public static final double START_HOOD = 0.76; // starting hood position for the manual / test opmodes
     public static final Pose3D ZERO = new Pose3D(new Vector3D(), new Vector3D(), new Vector3D(), new Vector3D());
     // Blue start: bottom right corner, facing left (heading 90 = facing -x), START_FORWARD in out from the wall.
     // Wall offsets are the old Teleop corner reset (7.98, 8.94) swapped, since the robot is turned 90.
@@ -289,6 +289,7 @@ public abstract class BaseOpmode extends LinearOpMode {
 
             DcMotor motorInt = hardwareMap.get(DcMotor.class, "intake");
             motorInt.setPower(0);
+            motorInt.setDirection(DcMotorSimple.Direction.REVERSE);
             ServoImplEx turret = hardwareMap.get(ServoImplEx.class, "turret");
 
             Servo blockerServo = hardwareMap.get(Servo.class, "blocker");

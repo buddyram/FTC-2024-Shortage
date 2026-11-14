@@ -13,9 +13,9 @@ public class Flywheel extends BaseComponent<Robot> {
     public static final int MAX = 5000;
     public static final int MIN = 0;
     // At-speed band (+/- rpm). The hub reports speed in ~43 rpm steps, so keep this above ~22 or some targets never count as ready
-    public static final int THRESHOLD = 30;
+    public static final int THRESHOLD = 50;
     private static final int COUNTS_PER_REV = 28;
-    public static final double DEFAULT_RPM = 2250; // starting speed for the manual / test opmodes
+    public static final double DEFAULT_RPM = 2279; // starting speed for the manual / test opmodes
     // Velocity PIDF for RUN_USING_ENCODER, from the Flywheel PIDF Tuner: F measured by its F calibration,
     // I and D from its best 4-ball shot rounds (I helps the wheel recover between back-to-back shots).
     public static final PIDFCoefficients PIDF = new PIDFCoefficients(254.0, 0.5, 1.0, 14.418);

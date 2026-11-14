@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
@@ -89,6 +90,7 @@ public class FlywheelTrace extends LinearOpMode {
         rpmMotor.setRPM(0);
 
         DcMotor intake = hardwareMap.tryGet(DcMotor.class, "intake");
+        intake.setDirection(DcMotorSimple.Direction.REVERSE);
         Servo blockerServo = hardwareMap.tryGet(Servo.class, "blocker");
         Blocker blocker = blockerServo == null ? null : new Blocker(null, blockerServo);
         Servo hoodServo = hardwareMap.tryGet(Servo.class, "hood");
