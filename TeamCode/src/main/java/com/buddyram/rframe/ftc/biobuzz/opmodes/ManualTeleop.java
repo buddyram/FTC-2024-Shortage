@@ -12,6 +12,11 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
+import com.qualcomm.robotcore.util.RobotLog;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * ManualTest's controls on the full BiobuzzBot / BaseOpmode stack.
@@ -47,6 +52,7 @@ public class ManualTeleop extends BaseOpmode {
         double hoodPos = BaseOpmode.START_HOOD;
         double rpmOffset = 0;
         this.biobuzzBot.aimOn = true;
+        List<String> savedShots = new ArrayList<>();
         ElapsedTime timer = new ElapsedTime();
 
         while (this.biobuzzBot.isActive()) {
@@ -121,6 +127,7 @@ public class ManualTeleop extends BaseOpmode {
                     this.biobuzzBot.isAimingAtScoringCell() ? "scoring" : "audience", goal.x, goal.y);
             telemetry.addLine("SQUARE aim on/off, SHARE flywheel+hood auto/manual, CIRCLE flywheel on/off");
             telemetry.addLine("OPTIONS center turret / clear trims, TRIANGLE odo to start, CROSS odo to 0,0,0");
+            telemetry.addLine("TOUCHPAD save current settings to the list at the bottom");
             telemetry.addData("alliance", this.biobuzzBot.isRed ? "RED" : "BLUE");
             telemetry.addData("pos x / y (in)", "%.2f / %.2f", pose.position.x, pose.position.y);
             telemetry.addData("heading (deg)", "%.2f", pose.rotation.z);
@@ -148,6 +155,22 @@ public class ManualTeleop extends BaseOpmode {
             telemetry.addData("feed", feeding ? "SHOOTING" : currentGamepad1.right_bumper ? "waiting until ready"
                     : currentGamepad1.left_bumper ? "intaking" : "idle");
             telemetry.addData("balls shot", launcher.wheel.getBallCount());
+
+            // TOUCHPAD saves a snapshot of the current shot settings to the list below
+            if (currentGamepad1.touchpad && !previousGamepad1.touchpad) {
+                double hood = autoShooter ? this.biobuzzBot.calculateHoodAngle(dist) + this.biobuzzBot.hoodOffset : hoodPos;
+                String snap = String.format(Locale.US,
+                        "#%d dist %.1f | RPM %.0f (act %.0f) | hood %.3f | turret %.1f | x %.1f y %.1f h %.1f",
+                        savedShots.size() + 1, dist,
+                        hasFlywheel ? launcher.wheel.getTarget() : 0, hasFlywheel ? launcher.wheel.getRPM() : 0,
+                        hood, hasTurret ? launcher.turret.getCurrentAngle() : aimAngle,
+                        pose.position.x, pose.position.y, pose.rotation.z);
+                savedShots.add(snap);
+                RobotLog.ii("SavedShot", snap); // also in the logcat so it survives after the opmode stops
+            }
+            telemetry.addLine();
+            telemetry.addLine("--- SAVED SETTINGS (TOUCHPAD to save) ---");
+            for (String s : savedShots) telemetry.addLine(s);
             telemetry.update();
         }
     }
