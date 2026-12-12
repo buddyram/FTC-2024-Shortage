@@ -51,7 +51,7 @@ public class BiobuzzBot implements Navigatable<HolonomicDriveTrain> {
             this(firstShotPos, shootPos, shootHeading, steps, parkPos, 1000, 1000);
         }
     }
-    public boolean block = true;
+    public volatile boolean block = true;
     public Logger logger;
     public Odometry<Pose3D> odometry;
     // BIOBUZZ HIVES (Competition Manual 9.6, Event Field Setup Guide 11.1). The manual draws the field from the
@@ -71,8 +71,8 @@ public class BiobuzzBot implements Navigatable<HolonomicDriveTrain> {
     private static final double STILL_SPEED_IN_PER_S = 2;   // "not moving" for the shot-ready check
     private static final double STILL_TURN_DEG_PER_S = 5;
     public double turretOffset = 0;
-    public boolean jamFix = false;
-    public boolean fastFeed = false; // feed at INTAKING_FAST instead of INTAKING while jamFix is on
+    public volatile boolean jamFix = false;
+    public volatile boolean fastFeed = false; // feed at INTAKING_FAST instead of INTAKING while jamFix is on
     public volatile boolean outtakeOn = false;
 
     public Odometry<Pose3D> getApriltagOdometry() {
