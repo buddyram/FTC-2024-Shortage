@@ -33,3 +33,62 @@ configurations {
     exclude group: 'com.google.code.gson', module: 'gson'
   }
 }
+
+tasks.register('noNewComments') {
+    group = 'verification'
+    description = 'Fails when a line added since features/meet1 holds a comment.'
+    doLast {
+        def root = rootProject.projectDir
+        def run = { List<String> cmd ->
+            def p = cmd.execute(null, root)
+            def out = p.text
+            p.waitFor()
+            p.exitValue() == 0 ? out : null
+        }
+        def base = run(['git', 'merge-base', 'HEAD', 'origin/features/meet1']) ?: run(['git', 'merge-base', 'HEAD', 'features/meet1'])
+        if (base == null) {
+            logger.warn('noNewComments: no git or no features/meet1, skipped')
+            return
+        }
+        base = base.trim()
+        def src = 'TeamCode/src/main/java'
+        def commentOf = { String line ->
+            def code = line.replaceAll(/"(\\.|[^"\\])*"/, '""').replaceAll(/'(\\.|[^'\\])*'/, "''")
+            def at = [code.indexOf('//'), code.indexOf('/*'), code.indexOf('*/')].findAll { it >= 0 }
+            at ? code.substring(at.min()).trim() : null
+        }
+        def problems = []
+        def file = null
+        def lineNo = 0
+        def removed = [:].withDefault { [] as Set }
+        def added = []
+        run(['git', 'diff', '--unified=0', '--no-color', base, '--', src]).eachLine { line ->
+            if (line.startsWith('+++ ')) {
+                file = line.startsWith('+++ b/') ? line.substring(6) : null
+            } else if (line.startsWith('--- ')) {
+            } else if (line.startsWith('@@')) {
+                lineNo = (line =~ /\+(\d+)/)[0][1] as int
+            } else if (line.startsWith('-') && file != null) {
+                def c = commentOf(line.substring(1))
+                if (c) removed[file] << c
+            } else if (line.startsWith('+') && file != null) {
+                def c = commentOf(line.substring(1))
+                if (c && file.endsWith('.java')) added << [file, lineNo, c]
+                lineNo++
+            }
+        }
+        added.each { f, n, c -> if (!removed[f].contains(c)) problems << "${f}:${n}: ${c}" }
+        run(['git', 'ls-files', '--others', '--exclude-standard', '--', src]).eachLine { path ->
+            if (!path.endsWith('.java')) return
+            new File(root, path).readLines().eachWithIndex { text, i ->
+                def c = commentOf(text)
+                if (c) problems << "${path}:${i + 1}: ${c}"
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException("No comments in new code (rule since meet3). Remove these:\n" + problems.join('\n'))
+        }
+    }
+}
+
+preBuild.dependsOn noNewComments

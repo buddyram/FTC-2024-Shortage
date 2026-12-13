@@ -24,7 +24,11 @@ import com.buddyram.rframe.ftc.biobuzz.Robot.launcher.Flywheel;
 import com.buddyram.rframe.ftc.biobuzz.Robot.launcher.Hood;
 import com.buddyram.rframe.ftc.biobuzz.Robot.launcher.Launcher;
 import com.buddyram.rframe.ftc.biobuzz.Robot.launcher.Turret;
+import com.buddyram.rframe.ftc.biobuzz.Robot.vision.HiveVision;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -34,8 +38,11 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Position;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public abstract class BaseOpmode extends LinearOpMode {
@@ -45,6 +52,9 @@ public abstract class BaseOpmode extends LinearOpMode {
     // HolonomicPositionDriveAdapter, which subtracts the heading and so drives relative to the field.
     MecanumDriveTrain robotCentricDrive;
     private boolean rumbling = true; // so the first call sets the LED red if not ready yet
+    private Limelight3A limelight;
+    private long lastVisionFrame = -1;
+    private static final long VISION_STALE_MS = 200;
 
     public static final Pose3D DEFAULT_POSITION = new Pose3D(
             new Vector3D(0, 0, 0), // position
@@ -87,6 +97,7 @@ public abstract class BaseOpmode extends LinearOpMode {
                         this.biobuzzBot.autoAim();
                         this.biobuzzBot.adjustFlywheelSpeed();
                     }
+                    updateVision();
                     sendPoseToDashboard();
                     Thread.yield();
                 }
@@ -106,6 +117,7 @@ public abstract class BaseOpmode extends LinearOpMode {
             rememberLastPosition.join();
             if (this.biobuzzBot.launcher != null) this.biobuzzBot.launcher.turret.setAngle(0);
             this.cachedOdometry.cleanup();
+            if (this.limelight != null) this.limelight.stop();
             Thread.sleep(100);
 
         }
@@ -130,6 +142,27 @@ public abstract class BaseOpmode extends LinearOpMode {
         packet.put("goal_x", goal.x);
         packet.put("goal_y", goal.y);
         FtcDashboard.getInstance().sendTelemetryPacket(packet);
+    }
+
+    private void updateVision() {
+        if (this.limelight == null) return;
+        LLResult result = this.limelight.getLatestResult();
+        Pose3D pose = this.cachedOdometry.get();
+        if (result == null || pose == null || result.getControlHubTimeStamp() == lastVisionFrame) return;
+        lastVisionFrame = result.getControlHubTimeStamp();
+
+        if (result.getPipelineIndex() != HiveVision.PIPELINE || result.getStaleness() >= VISION_STALE_MS) return;
+
+        List<HiveVision.Tag> tags = new ArrayList<>();
+        if (result.isValid()) {
+            for (LLResultTypes.FiducialResult tag : result.getFiducialResults()) {
+                org.firstinspires.ftc.robotcore.external.navigation.Pose3D seen = tag.getTargetPoseCameraSpace();
+                Position at = seen.getPosition().toUnit(DistanceUnit.INCH);
+                tags.add(new HiveVision.Tag(tag.getFiducialId(), at.x, at.y, at.z,
+                        seen.getOrientation().getPitch(AngleUnit.DEGREES)));
+            }
+        }
+        this.biobuzzBot.hiveVision.update(pose, tags, System.currentTimeMillis());
     }
 
     public abstract void execute() throws RobotException, InterruptedException;
@@ -157,6 +190,9 @@ public abstract class BaseOpmode extends LinearOpMode {
             gamepad1.setLedColor(255, 0, 0, Gamepad.LED_DURATION_CONTINUOUS);
         }
         rumbling = ready;
+        if (this.biobuzzBot.hiveVision != null) {
+            for (String line : this.biobuzzBot.hiveVision.describe()) telemetry.addLine(line);
+        }
         return ready;
     }
 
@@ -320,6 +356,16 @@ public abstract class BaseOpmode extends LinearOpMode {
                 }
         );
         this.biobuzzBot.init(logger, this.cachedOdometry, adapter, launcher, intake, pinpointOdometry, isRed == 1);
+        try {
+            this.limelight = hardwareMap.get(Limelight3A.class, "limelight");
+            this.limelight.pipelineSwitch(HiveVision.PIPELINE);
+            this.limelight.start();
+            this.biobuzzBot.hiveVision = new HiveVision();
+            telemetry.addData("Limelight", "started, HIVE vision on");
+        } catch (Exception e) {
+            this.limelight = null;
+            telemetry.addData("Limelight", "not found - no HIVE vision");
+        }
         while (! this.isStarted()) {
             this.cachedOdometry.refresh();
             telemetry.addData("POS", this.cachedOdometry.get());

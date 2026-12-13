@@ -15,6 +15,7 @@ import com.buddyram.rframe.ftc.biobuzz.Robot.intake.Intake;
 import com.buddyram.rframe.ftc.biobuzz.Robot.launcher.Launcher;
 import com.buddyram.rframe.ftc.biobuzz.Robot.launcher.Flywheel;
 import com.buddyram.rframe.ftc.biobuzz.Robot.launcher.Turret;
+import com.buddyram.rframe.ftc.biobuzz.Robot.vision.HiveVision;
 
 import java.util.ArrayList;
 
@@ -68,6 +69,9 @@ public class BiobuzzBot implements Navigatable<HolonomicDriveTrain> {
     public boolean isRed;
     private boolean aimScoringCell;
     private static final double TURRET_READY_DEG = 2;
+    private static final double HIVE_FRAME_X = 49.46;
+    private static final double HIVE_FRAME_Y = 38.95;
+    private static final double UNDER_HIVE_MARGIN = 6;
     private static final double STILL_SPEED_IN_PER_S = 2;   // "not moving" for the shot-ready check
     private static final double STILL_TURN_DEG_PER_S = 5;
     public double turretOffset = 0;
@@ -80,6 +84,7 @@ public class BiobuzzBot implements Navigatable<HolonomicDriveTrain> {
     }
 
     public Odometry<Pose3D> apriltagOdometry;
+    public volatile HiveVision hiveVision;
     public HolonomicDriveTrain drive;
 
 
@@ -131,9 +136,18 @@ public class BiobuzzBot implements Navigatable<HolonomicDriveTrain> {
 
     /** The scoring-side or audience-side CELL of our alliance's HIVE. */
     public Vector3D cellGoal(boolean scoringCell) {
+        return cellPosition(isRed, scoringCell);
+    }
+
+    public static Vector3D cellPosition(boolean red, boolean scoringCell) {
         return manualToField(
-                72 + (isRed ? -HIVE_OFFSET : HIVE_OFFSET),
+                72 + (red ? -HIVE_OFFSET : HIVE_OFFSET),
                 72 + (scoringCell ? CELL_OFFSET : -CELL_OFFSET));
+    }
+
+    public static boolean isUnderHive(Vector3D position) {
+        return Math.abs(position.x - 72) < HIVE_FRAME_X / 2 + UNDER_HIVE_MARGIN
+                && Math.abs(position.y - 72) < HIVE_FRAME_Y / 2 + UNDER_HIVE_MARGIN;
     }
 
     /** Goal for a shot from position: our HIVE's CELL on that side of the field. */
@@ -184,6 +198,7 @@ public class BiobuzzBot implements Navigatable<HolonomicDriveTrain> {
             reasons.add(String.format(Locale.US, "Pause after last ball (%.0f / %.0f ms)", sinceBall, Flywheel.BALL_PAUSE_MS));
         }
         Pose3D pose = this.odometry.get();
+        if (isUnderHive(pose.position)) reasons.add("Under the HIVE, drive out to shoot");
         double speed = Math.hypot(pose.positionVelocity.x, pose.positionVelocity.y);
         double turn = Math.abs(pose.rotationVelocity.z);
         if (speed > STILL_SPEED_IN_PER_S || turn > STILL_TURN_DEG_PER_S) {
