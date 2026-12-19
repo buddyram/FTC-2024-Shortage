@@ -33,11 +33,14 @@ public class AutoShoot8 extends BaseOpmode {
     private static final Vector3D PARK_POS = new Vector3D(45.5, 5.5, 0);
     private static final double PARK_HEADING = 90;
 
-    private static final double FAST_SPEED = 0.8;
+    private static final double FAST_SPEED = 1.0;
     private static final double SLOW_SPEED = 0.3;
-    private static final double SLOW_DIST = 20;
+    private static final double SLOW_DIST = 14;
+    private static final long DRIVE_TIMEOUT_MS = 5000;
+    private static final int BALLS_PER_SHOT = 4;
+    private static final double LAST_BALL_SETTLE_MS = 400;
     private static final double INTAKE_SPEED = 0.2;
-    private static final long INTAKE_PUSH_MS = 3000;
+    private static final long INTAKE_PUSH_MS = 4000;
 
     private static final double HOOD = 0.55;
     private static final double FLYWHEEL_RPM = 2100;
@@ -113,6 +116,7 @@ public class AutoShoot8 extends BaseOpmode {
         int startBalls = biobuzzBot.getLauncher().wheel.getBallCount();
         while (opModeIsActive() && System.currentTimeMillis() - feedStart < SHOOT_TIME_MS) {
             int shot = biobuzzBot.getLauncher().wheel.getBallCount() - startBalls;
+            if (shot >= BALLS_PER_SHOT && biobuzzBot.getLauncher().wheel.msSinceLastBall() > LAST_BALL_SETTLE_MS) break;
             boolean ready = biobuzzBot.isReadyToShoot();
             biobuzzBot.block = !ready;
             biobuzzBot.jamFix = ready;
@@ -124,7 +128,10 @@ public class AutoShoot8 extends BaseOpmode {
     }
 
     private void driveTo(Vector3D target, double heading, double accuracy) throws RobotException {
-        new DriveToAndRotateAction<BiobuzzBot>(target, accuracy, (dist) -> dist > SLOW_DIST ? FAST_SPEED : SLOW_SPEED, heading).run(biobuzzBot);
+        boolean arrived = new TimeoutWrapperAction<BiobuzzBot>(
+                new DriveToAndRotateAction<BiobuzzBot>(target, accuracy, (dist) -> dist > SLOW_DIST ? FAST_SPEED : SLOW_SPEED, heading),
+                DRIVE_TIMEOUT_MS).run(biobuzzBot);
+        if (!arrived) halt();
     }
 
     private void halt() {

@@ -109,7 +109,7 @@ public class ManualTest extends LinearOpMode {
                 double speed = gamepad1.left_stick_button || gamepad1.right_stick_button ? 1 : 0.8;
                 double speedLevel = Math.hypot(gamepad1.left_stick_x, gamepad1.left_stick_y);
                 drive.drive(new HolonomicDriveInstruction(
-                        gamepad1.right_stick_x * speed,
+                        -gamepad1.right_stick_x * speed,
                         speed * speedLevel,
                         Math.toDegrees(Math.atan2(-gamepad1.left_stick_y, gamepad1.left_stick_x))
                 ));
